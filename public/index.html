@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公開掲示板</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="flash" aria-hidden="true"></div>
+<div class="topbar"><div class="wrap"><span>PUBLIC BOARD / 公開掲示板</span><span id="status">● 接続中</span></div></div>
+<header>
+  <div class="wrap">
+    <p class="en">COMMUNITY BULLETIN SYSTEM<span class="cur">_</span></p>
+    <h1>掲示板</h1>
+    <p class="lead">どなたでも投稿できます。利用者間の礼節を保ってご利用ください。</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel">
+    <h2><span class="tag">01</span>新規投稿 <small>NEW ENTRY</small></h2>
+    <form id="form">
+      <div class="avatar-field">
+        <div class="avatar" id="avatarPreview" aria-hidden="true"></div>
+        <div>
+          <span class="lbl">顔アイコン <small>FACE ID</small></span>
+          <input type="file" id="avatarFile" accept="image/*" hidden>
+          <button type="button" class="sub" id="presetToggle">30種から選ぶ</button>
+          <button type="button" class="sub" id="avatarPick">画像を選択</button>
+          <button type="button" class="sub" id="avatarClear" hidden>解除</button>
+        </div>
+      </div>
+      <div id="iconPicker" class="picker" hidden></div>
+      <div class="row">
+        <label>名前<input name="name" maxlength="30" placeholder="名無しさん"></label>
+        <label>件名<input name="title" maxlength="60"></label>
+      </div>
+      <label>本文<textarea name="body" rows="4" maxlength="1000" required></textarea></label>
+      <div class="row end">
+        <span id="error" role="alert"></span>
+        <button type="submit">送信 ▸</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2><span class="tag">02</span>投稿一覧 <small>LOG</small> <span id="count"></span></h2>
+    <div id="posts" aria-live="polite"></div>
+  </section>
+</main>
+<footer><div class="wrap">投稿内容の責任は投稿者にあります。個人情報は書き込まないでください。</div></footer>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -21,6 +21,9 @@ python3 build-standalone.py            # dist/keijiban.html
 ```
 投稿はブラウザの localStorage に保存されます（そのブラウザ内のみ）。
 
+GitHub Pages 用の `docs/index.html` は `python3 build-standalone.py docs/index.html` で再生成できます。
+公開ページ: https://aki8a8a-ai.github.io/keijiban-site/
+
 ## 構成
 - `server.js` — API（`GET/POST /api/posts`）と静的配信
 - `public/` — 画面（`index.html`, `style.css`, `app.js`, `icons.js`）

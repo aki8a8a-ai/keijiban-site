@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公開掲示板</title>
+<style>
+:root {
+  --bg: #070b0d;
+  --panel: #0c1316;
+  --line: #1f3a3d;
+  --text: #cfe6e3;
+  --dim: #6f8f8d;
+  --cyan: #4fe3cf;
+  --orange: #ff6a00;
+  --mono: ui-monospace, "SF Mono", Menlo, "Hiragino Sans", monospace;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.8 "Hiragino Sans", "Yu Gothic", sans-serif;
+  background-image: linear-gradient(rgba(79,227,207,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(79,227,207,.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+
+/* 公的サイト風の上部バー */
+.topbar { background: #000; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--dim); letter-spacing: .08em; }
+.topbar .wrap { display: flex; justify-content: space-between; padding-top: 6px; padding-bottom: 6px; }
+#status { color: var(--cyan); }
+#status.err { color: var(--orange); }
+
+header { padding: 48px 0 32px; border-bottom: 1px solid var(--line); }
+.en { margin: 0; font: 12px var(--mono); color: var(--cyan); letter-spacing: .3em; }
+h1 { margin: 4px 0 8px; font: 800 2.6rem/1.2 var(--serif); letter-spacing: .3em; color: var(--orange); }
+.lead { margin: 0; color: var(--dim); font-size: .9rem; }
+
+main { padding-top: 32px; padding-bottom: 48px; }
+.panel { border: 1px solid var(--line); background: var(--panel); padding: 24px; margin-bottom: 32px; position: relative; }
+.panel::before, .panel::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid var(--cyan); }
+.panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+h2 { margin: 0 0 20px; font: 700 1.1rem var(--serif); letter-spacing: .15em; display: flex; align-items: center; gap: 10px; }
+h2 small { font: 11px var(--mono); color: var(--dim); letter-spacing: .2em; }
+.tag { font: 12px var(--mono); background: var(--orange); color: #000; padding: 0 8px; letter-spacing: .1em; }
+#count { margin-left: auto; font: 12px var(--mono); color: var(--cyan); }
+
+label { display: block; flex: 1; margin-bottom: 16px; font: 12px var(--mono); color: var(--cyan); letter-spacing: .1em; }
+input, textarea {
+  display: block; width: 100%; margin-top: 6px; padding: 10px 12px;
+  font: 15px "Hiragino Sans", sans-serif; color: var(--text);
+  background: #05090b; border: 1px solid var(--line); border-radius: 0; outline: 0;
+}
+input:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+.row { display: flex; gap: 16px; }
+.row.end { align-items: center; justify-content: space-between; margin-top: 4px; }
+button {
+  font: 700 14px var(--mono); letter-spacing: .15em; color: #000; background: var(--orange);
+  border: 0; border-radius: 0; padding: 10px 28px; cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 92% 100%, 0 100%);
+}
+button:hover { background: #ff8a33; }
+button:disabled { opacity: .4; cursor: wait; }
+#error { color: var(--orange); font: 13px var(--mono); }
+
+.post { padding: 16px 0; border-top: 1px solid var(--line); }
+.post:first-child { border-top: 0; padding-top: 0; }
+.meta { font: 12px var(--mono); color: var(--dim); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.meta .no { color: var(--cyan); }
+.meta .name { color: var(--text); }
+.post h3 { margin: 6px 0 2px; font: 700 1rem var(--serif); letter-spacing: .05em; }
+.body { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty { margin: 0; color: var(--dim); font: 13px var(--mono); }
+
+footer { border-top: 1px solid var(--line); padding: 20px 0 40px; font-size: 12px; color: var(--dim); }
+
+@media (max-width: 560px) {
+  .row { flex-direction: column; gap: 0; }
+  .row.end { flex-direction: row; }
+  h1 { font-size: 2rem; }
+  .panel { padding: 18px; }
+}
+
+/* 顔アイコン */
+.avatar { width: 56px; height: 56px; flex: none; border: 1px solid var(--cyan); background: #05090b center/cover no-repeat; position: relative; overflow: hidden; }
+.avatar.none::before { content: ""; position: absolute; left: 50%; top: 22%; width: 38%; height: 34%; transform: translateX(-50%); border-radius: 50%; background: var(--line); }
+.avatar.none::after { content: ""; position: absolute; left: 50%; bottom: -20%; width: 76%; height: 50%; transform: translateX(-50%); border-radius: 50% 50% 0 0; background: var(--line); }
+.avatar-field { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.lbl { display: block; font: 12px var(--mono); color: var(--cyan); letter-spacing: .1em; margin-bottom: 6px; }
+.lbl small { color: var(--dim); }
+button.sub { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); clip-path: none; padding: 5px 14px; font-size: 12px; }
+button.sub:hover { background: rgba(79,227,207,.12); }
+.post { display: flex; gap: 14px; }
+.post .avatar { width: 48px; height: 48px; }
+.post .content { min-width: 0; flex: 1; }
+
+/* ---------- アイコン（SVG） ---------- */
+.ico { width: 100%; height: 100%; fill: none; stroke: var(--cyan); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.ico .a { stroke: var(--orange); }
+.ico .f { fill: var(--orange); stroke: none; }
+.avatar.preset { padding: 5px; }
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; margin-bottom: 16px; padding: 12px; border: 1px dashed var(--line); background: #05090b; }
+.picker[hidden] { display: none; }
+.pick { width: auto; aspect-ratio: 1; padding: 6px; background: transparent; border: 1px solid var(--line); clip-path: none; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.pick:hover { transform: translateY(-2px); border-color: var(--cyan); box-shadow: 0 0 10px rgba(79,227,207,.35); background: transparent; }
+.pick.on { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
+
+/* ---------- アニメーション ---------- */
+#flash { position: fixed; inset: 0; background: radial-gradient(circle at 50% 60%, #fff 0%, #ffb066 30%, transparent 70%); opacity: 0; pointer-events: none; z-index: 50; }
+#flash.go { animation: flash .35s ease-out; }
+@keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+body.shake main, body.shake header { animation: shake .4s; }
+@keyframes shake { 0%,100% { transform: none; } 15% { transform: translate(-5px, 3px); } 30% { transform: translate(4px, -3px); } 50% { transform: translate(-3px, 2px); } 70% { transform: translate(2px, -1px); } }
+
+/* ヘッダーの走査線とタイトルのグリッチ */
+header { position: relative; overflow: hidden; }
+header::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 60px; background: linear-gradient(transparent, rgba(79,227,207,.12), transparent); animation: scan 5s linear infinite; pointer-events: none; }
+@keyframes scan { from { transform: translateY(-80px); } to { transform: translateY(260px); } }
+h1 { animation: glitch 7s infinite; }
+@keyframes glitch {
+  0%, 92%, 100% { text-shadow: none; transform: none; }
+  93% { text-shadow: 3px 0 var(--cyan), -3px 0 #f0f; transform: translateX(2px); }
+  95% { text-shadow: -3px 0 var(--cyan), 3px 0 #f0f; transform: translateX(-2px); }
+  97% { text-shadow: 2px 0 var(--cyan); transform: none; }
+}
+.cur { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#status:not(.err) { animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+
+/* 起動時: パネルとログが順に立ち上がる */
+header .wrap > * { animation: rise .6s both; }
+header .wrap > :nth-child(2) { animation-delay: .1s; }
+header .wrap > :nth-child(3) { animation-delay: .2s; }
+.panel { animation: rise .7s both; }
+.panel:nth-of-type(2) { animation-delay: .15s; }
+.panel:nth-of-type(3) { animation-delay: .3s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.post.boot { animation: rise .5s both; animation-delay: calc(var(--i) * 60ms + .4s); }
+
+/* 新着投稿: 横からスライド + オレンジの発光 */
+.post.fresh { animation: arrive .8s both; position: relative; }
+@keyframes arrive {
+  0% { opacity: 0; transform: translateX(-24px); background: rgba(255,106,0,.35); }
+  40% { opacity: 1; transform: none; background: rgba(255,106,0,.18); }
+  100% { background: transparent; }
+}
+
+/* アイコンのホバー演出 */
+.avatar { transition: box-shadow .2s, transform .2s; }
+.post .avatar:hover { box-shadow: 0 0 12px var(--cyan); animation: jitter .3s steps(2) 2; }
+@keyframes jitter { 0% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } 100% { transform: none; } }
+.avatar::selection { background: none; }
+
+/* ボタンの光沢 */
+button[type=submit] { position: relative; overflow: hidden; transition: filter .2s; }
+button[type=submit]::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); }
+button[type=submit]:hover::after { animation: shine .7s; }
+@keyframes shine { to { left: 120%; } }
+button:active { transform: scale(.96); }
+
+/* 入力エラー時の震え */
+form.deny { animation: deny .35s; }
+@keyframes deny { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+[hidden], input[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="flash" aria-hidden="true"></div>
+<div class="topbar"><div class="wrap"><span>PUBLIC BOARD / 公開掲示板</span><span id="status">● 接続中</span></div></div>
+<header>
+  <div class="wrap">
+    <p class="en">COMMUNITY BULLETIN SYSTEM<span class="cur">_</span></p>
+    <h1>掲示板</h1>
+    <p class="lead">どなたでも投稿できます。利用者間の礼節を保ってご利用ください。</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel">
+    <h2><span class="tag">01</span>新規投稿 <small>NEW ENTRY</small></h2>
+    <form id="form">
+      <div class="avatar-field">
+        <div class="avatar" id="avatarPreview" aria-hidden="true"></div>
+        <div>
+          <span class="lbl">顔アイコン <small>FACE ID</small></span>
+          <input type="file" id="avatarFile" accept="image/*" hidden>
+          <button type="button" class="sub" id="presetToggle">30種から選ぶ</button>
+          <button type="button" class="sub" id="avatarPick">画像を選択</button>
+          <button type="button" class="sub" id="avatarClear" hidden>解除</button>
+        </div>
+      </div>
+      <div id="iconPicker" class="picker" hidden></div>
+      <div class="row">
+        <label>名前<input name="name" maxlength="30" placeholder="名無しさん"></label>
+        <label>件名<input name="title" maxlength="60"></label>
+      </div>
+      <label>本文<textarea name="body" rows="4" maxlength="1000" required></textarea></label>
+      <div class="row end">
+        <span id="error" role="alert"></span>
+        <button type="submit">送信 ▸</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2><span class="tag">02</span>投稿一覧 <small>LOG</small> <span id="count"></span></h2>
+    <div id="posts" aria-live="polite"></div>
+  </section>
+</main>
+<footer><div class="wrap">投稿内容の責任は投稿者にあります。個人情報は書き込まないでください。</div></footer>
+<script>
+// 単体ファイル版: サーバーの代わりに localStorage へ投稿を保存する
+const SAMPLES = [{"id": 1, "name": "観測者", "title": "動作テスト", "body": "接続を確認しました。書き込みが表示されていれば正常です。", "avatar": "preset:visor", "createdAt": "2026-12-14T08:45:01.000Z"}, {"id": 2, "name": "名無しさん", "title": "はじめまして", "body": "初投稿です。ルールを守って楽しく使いましょう。", "avatar": "", "createdAt": "2026-12-14T15:03:01.000Z"}, {"id": 3, "name": "管理担当", "title": "利用についてのお願い", "body": "個人情報の書き込みや、他の利用者への誹謗中傷はご遠慮ください。\n不適切な投稿は予告なく非表示にする場合があります。", "avatar": "preset:robot", "createdAt": "2026-12-14T21:21:01.000Z"}, {"id": 4, "name": "ミナト", "title": "ネットは広大だわ", "body": "この掲示板、雰囲気がいいですね。夜に開くと特に映えます。", "avatar": "preset:cat", "createdAt": "2026-12-15T03:39:01.000Z"}, {"id": 5, "name": "タチコマ好き", "title": "質問です", "body": "顔アイコンはどうやって設定するのですか？", "avatar": "preset:droid", "createdAt": "2026-12-15T09:57:01.000Z"}, {"id": 6, "name": "管理担当", "title": "Re: 質問です", "body": "投稿フォーム上部の「画像を選択」から設定できます。一度設定すると端末に保存されます。", "avatar": "preset:robot", "createdAt": "2026-12-15T16:15:01.000Z"}, {"id": 7, "name": "ヤマダ", "title": "今日の天気", "body": "朝から雨。傘を忘れて駅から走りました。", "avatar": "preset:frog", "createdAt": "2026-12-15T22:33:01.000Z"}, {"id": 8, "name": "名無しさん", "title": "効果音について", "body": "送信したら銃声みたいな音が鳴ってびっくりした。音量注意。", "avatar": "", "createdAt": "2026-12-16T04:51:01.000Z"}, {"id": 9, "name": "サイトウ", "title": "ランチ情報", "body": "駅前の定食屋、日替わりが500円でした。ご飯大盛り無料。", "avatar": "preset:fish", "createdAt": "2026-12-16T11:09:01.000Z"}, {"id": 10, "name": "ノラ猫", "title": "散歩", "body": "公園の桜はまだ蕾でした。来週あたり見頃かもしれません。", "avatar": "preset:cat", "createdAt": "2026-12-16T17:27:01.000Z"}, {"id": 11, "name": "名無しさん", "title": "おすすめの本", "body": "最近読んだSFが面白かったです。電脳化した世界の話。", "avatar": "", "createdAt": "2026-12-16T23:45:01.000Z"}, {"id": 12, "name": "コトブキ", "title": "落とし物", "body": "昨日の夕方、中央公園で青い折りたたみ傘を拾いました。心当たりのある方は返信ください。", "avatar": "preset:owl", "createdAt": "2026-12-17T06:03:01.000Z"}, {"id": 13, "name": "名無しさん", "title": "仕様の提案", "body": "投稿に返信ボタンがあると便利だと思います。", "avatar": "", "createdAt": "2026-12-17T12:21:01.000Z"}, {"id": 14, "name": "管理担当", "title": "Re: 仕様の提案", "body": "ご意見ありがとうございます。今後の改善の参考にします。", "avatar": "preset:robot", "createdAt": "2026-12-17T18:39:01.000Z"}, {"id": 15, "name": "アヤ", "title": "勉強会のお知らせ", "body": "来月、オンラインでプログラミングの勉強会を開きます。初心者歓迎です。", "avatar": "preset:rabbit", "createdAt": "2026-12-18T00:57:01.000Z"}, {"id": 16, "name": "ハル", "title": "雑談", "body": "みなさん、普段どんな音楽を聴きながら作業してますか？", "avatar": "preset:smile", "createdAt": "2026-12-18T07:15:01.000Z"}, {"id": 17, "name": "名無しさん", "title": "Re: 雑談", "body": "自分は環境音楽ばかりです。集中できます。", "avatar": "", "createdAt": "2026-12-18T13:33:01.000Z"}, {"id": 18, "name": "ソウタ", "title": "お礼", "body": "先日の落とし物の件、無事に持ち主へ返せました。ありがとうございました。", "avatar": "preset:cool", "createdAt": "2026-12-18T19:51:01.000Z"}, {"id": 19, "name": "名無しさん", "title": "デザイン", "body": "暗い配色なのに文字が読みやすくて助かります。", "avatar": "", "createdAt": "2026-12-19T02:09:01.000Z"}, {"id": 20, "name": "観測者", "title": "定期連絡", "body": "本日も異常なし。ログは正常に更新されています。", "avatar": "preset:visor", "createdAt": "2026-12-19T08:27:01.000Z"}];
+if (localStorage.getItem('posts') === null) localStorage.setItem('posts', JSON.stringify(SAMPLES));
+const _fetch = window.fetch.bind(window);
+window.fetch = async (url, opt = {}) => {
+  if (url !== '/api/posts') return _fetch(url, opt);
+  const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+  const reply = (code, obj) => new Response(JSON.stringify(obj), { status: code });
+  if ((opt.method || 'GET') === 'GET') return reply(200, [...posts].reverse());
+  const b = JSON.parse(opt.body);
+  const body = String(b.body || '').trim();
+  if (!body) return reply(400, { error: '本文を入力してください' });
+  if (body.length > 1000) return reply(400, { error: '本文は1000文字までです' });
+  const av = b.avatar || '';
+  const post = { id: (posts.at(-1)?.id || 0) + 1,
+    name: String(b.name || '').trim().slice(0, 30) || '名無しさん',
+    title: String(b.title || '').trim().slice(0, 60), body,
+    avatar: (/^preset:[a-z]{2,12}$/.test(av) || /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(av)) ? av : '',
+    createdAt: new Date().toISOString() };
+  posts.push(post);
+  localStorage.setItem('posts', JSON.stringify(posts));
+  return reply(201, post);
+};
+// プリセットアイコン30種（自作SVG）。クラス a=オレンジ線、f=オレンジ塗り
+const ICONS = {
+  // ---- 機械・ロボ ----
+  robot:   ['ロボ', '<rect x="14" y="20" width="36" height="30" rx="4"/><path d="M32 20V11"/><circle class="a" cx="32" cy="8" r="2"/><circle class="a" cx="24" cy="33" r="4"/><circle class="a" cx="40" cy="33" r="4"/><path d="M24 43h16"/>'],
+  visor:   ['バイザー', '<rect x="12" y="16" width="40" height="34" rx="12"/><rect x="18" y="26" width="28" height="10" rx="5"/><path class="a" d="M24 31h16"/><path d="M26 43h12"/>'],
+  android: ['アンドロイド', '<path d="M18 34a14 14 0 0 1 28 0z"/><path d="M24 14l4 6M40 14l-4 6"/><circle class="a" cx="26" cy="28" r="2"/><circle class="a" cx="38" cy="28" r="2"/><rect x="18" y="38" width="28" height="12" rx="3"/>'],
+  droid:   ['ドロイド', '<circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="7"/><circle class="f" cx="32" cy="32" r="2"/><path d="M32 14V8M22 50l-4 8M42 50l4 8"/>'],
+  gear:    ['歯車', '<circle cx="32" cy="32" r="18" stroke-width="7" stroke-dasharray="3.14 3.14"/><circle cx="32" cy="32" r="12"/><circle class="a" cx="32" cy="32" r="5"/>'],
+  chip:    ['チップ', '<rect x="18" y="18" width="28" height="28"/><rect class="a" x="26" y="26" width="12" height="12"/><path d="M24 18v-8M32 18v-8M40 18v-8M24 46v8M32 46v8M40 46v8M18 24h-8M18 32h-8M18 40h-8M46 24h8M46 32h8M46 40h8"/>'],
+  drone:   ['ドローン', '<rect x="26" y="28" width="12" height="8" rx="3"/><path d="M26 30L14 22M38 30L50 22M26 34L14 42M38 34L50 42"/><ellipse cx="12" cy="20" rx="8" ry="2"/><ellipse cx="52" cy="20" rx="8" ry="2"/><ellipse cx="12" cy="44" rx="8" ry="2"/><ellipse cx="52" cy="44" rx="8" ry="2"/><circle class="f" cx="32" cy="32" r="1.5"/>'],
+  camera:  ['カメラ', '<rect x="10" y="20" width="44" height="28" rx="4"/><circle cx="32" cy="34" r="9"/><circle class="a" cx="32" cy="34" r="3"/><path d="M22 20l3-6h14l3 6"/>'],
+  radar:   ['レーダー', '<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="12"/><path d="M10 32h44M32 10v44"/><path class="a" d="M32 32L47 17"/><circle class="f" cx="42" cy="38" r="2"/>'],
+  rocket:  ['ロケット', '<path d="M32 8c8 8 10 20 8 32H24c-2-12 0-24 8-32z"/><circle class="a" cx="32" cy="24" r="4"/><path d="M24 40l-8 8V36l8-6M40 40l8 8V36l-8-6"/><path class="a" d="M28 48l4 8 4-8"/>'],
+  // ---- 動物 ----
+  cat:     ['ネコ', '<path d="M14 14l8 10h20l8-10v28a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z"/><circle cx="25" cy="34" r="2"/><circle cx="39" cy="34" r="2"/><path class="a" d="M30 40h4l-2 3z"/><path d="M6 38h10M6 44h10M48 38h10M48 44h10"/>'],
+  dog:     ['イヌ', '<path d="M20 16c-8 0-10 14-8 24M44 16c8 0 10 14 8 24"/><rect x="20" y="14" width="24" height="34" rx="10"/><circle cx="27" cy="28" r="2"/><circle cx="37" cy="28" r="2"/><ellipse class="a" cx="32" cy="37" rx="4" ry="3"/><path d="M32 40v4M27 45q5 4 10 0"/>'],
+  rabbit:  ['ウサギ', '<ellipse cx="24" cy="14" rx="5" ry="11"/><ellipse cx="40" cy="14" rx="5" ry="11"/><circle cx="32" cy="40" r="15"/><circle cx="26" cy="38" r="2"/><circle cx="38" cy="38" r="2"/><path class="a" d="M30 44h4l-2 3z"/>'],
+  fox:     ['キツネ', '<path d="M10 10l14 10h16l14-10-4 24-18 20-18-20z"/><path d="M22 30l6 2M42 30l-6 2"/><circle class="f" cx="32" cy="50" r="2.5"/>'],
+  bear:    ['クマ', '<circle cx="18" cy="18" r="6"/><circle cx="46" cy="18" r="6"/><circle cx="32" cy="34" r="18"/><ellipse cx="32" cy="41" rx="7" ry="5"/><circle cx="25" cy="30" r="2"/><circle cx="39" cy="30" r="2"/><circle class="f" cx="32" cy="39" r="2"/>'],
+  owl:     ['フクロウ', '<path d="M14 14l8 6h20l8-6v30a14 14 0 0 1-14 14H28a14 14 0 0 1-14-14z"/><circle cx="24" cy="30" r="7"/><circle cx="40" cy="30" r="7"/><circle class="f" cx="24" cy="30" r="2.5"/><circle class="f" cx="40" cy="30" r="2.5"/><path class="a" d="M29 38l3 6 3-6z"/>'],
+  fish:    ['サカナ', '<path d="M8 32c10-14 28-14 36 0-8 14-26 14-36 0z"/><path d="M44 32l12-10v20z"/><circle class="f" cx="18" cy="30" r="2"/><path d="M27 24q4 8 0 16"/>'],
+  frog:    ['カエル', '<circle cx="20" cy="20" r="8"/><circle cx="44" cy="20" r="8"/><circle class="f" cx="20" cy="20" r="2.5"/><circle class="f" cx="44" cy="20" r="2.5"/><path d="M10 28q22-6 44 0v10q-22 18-44 0z"/><path d="M18 40q14 10 28 0"/>'],
+  penguin: ['ペンギン', '<ellipse cx="32" cy="34" rx="16" ry="22"/><ellipse cx="32" cy="40" rx="9" ry="14"/><circle cx="27" cy="24" r="2"/><circle cx="37" cy="24" r="2"/><path class="a" d="M29 29h6l-3 4z"/><path d="M24 58h6M34 58h6"/>'],
+  mouse:   ['ネズミ', '<circle cx="18" cy="18" r="8"/><circle cx="46" cy="18" r="8"/><path d="M32 14c14 0 20 12 14 26-3 7-8 12-14 12s-11-5-14-12c-6-14 0-26 14-26z"/><circle cx="26" cy="32" r="2"/><circle cx="38" cy="32" r="2"/><circle class="f" cx="32" cy="46" r="2.5"/><path d="M6 40h12M46 40h12"/>'],
+  // ---- 顔 ----
+  smile:   ['スマイル', '<circle cx="32" cy="32" r="22"/><circle cx="24" cy="27" r="2.5"/><circle cx="40" cy="27" r="2.5"/><path class="a" d="M22 38q10 10 20 0"/>'],
+  wink:    ['ウインク', '<circle cx="32" cy="32" r="22"/><path d="M20 27h8"/><circle cx="40" cy="27" r="2.5"/><path class="a" d="M22 38q10 10 20 0"/>'],
+  cool:    ['サングラス', '<circle cx="32" cy="32" r="22"/><rect class="a" x="17" y="25" width="13" height="9" rx="3"/><rect class="a" x="34" y="25" width="13" height="9" rx="3"/><path d="M30 28h4"/><path d="M25 43q7 4 14 0"/>'],
+  angry:   ['怒り', '<circle cx="32" cy="32" r="22"/><path class="a" d="M18 22l10 5M46 22l-10 5"/><circle cx="24" cy="32" r="2"/><circle cx="40" cy="32" r="2"/><path d="M24 45q8-6 16 0"/>'],
+  sad:     ['悲しみ', '<circle cx="32" cy="32" r="22"/><path d="M18 27l9-4M46 27l-9-4"/><circle cx="24" cy="31" r="2"/><circle cx="40" cy="31" r="2"/><path d="M24 45q8-6 16 0"/><path class="a" d="M24 36v6"/>'],
+  surprised:['驚き', '<circle cx="32" cy="32" r="22"/><circle cx="24" cy="26" r="3"/><circle cx="40" cy="26" r="3"/><ellipse class="a" cx="32" cy="42" rx="5" ry="7"/>'],
+  sleepy:  ['ねむい', '<circle cx="32" cy="32" r="22"/><path d="M18 30q6 4 12 0M34 30q6 4 12 0"/><path d="M28 43h8"/><path class="a" d="M46 8h8l-8 8h8"/>'],
+  skull:   ['ドクロ', '<path d="M14 30a18 18 0 0 1 36 0v8l-6 3v9H20v-9l-6-3z"/><circle class="a" cx="25" cy="32" r="4"/><circle class="a" cx="39" cy="32" r="4"/><path d="M32 38l-2 5h4z"/><path d="M26 50v-5M32 50v-5M38 50v-5"/>'],
+  ghost:   ['ゴースト', '<path d="M14 56V28a18 18 0 0 1 36 0v28l-6-6-6 6-6-6-6 6-6-6z"/><circle cx="26" cy="30" r="3"/><circle cx="38" cy="30" r="3"/><ellipse class="a" cx="32" cy="42" rx="3" ry="4"/>'],
+  alien:   ['宇宙人', '<path d="M32 8c16 0 24 14 18 26-4 8-10 18-18 18S18 42 14 34C8 22 16 8 32 8z"/><path class="a" d="M18 28q8 2 10 10q-10 0-10-10zM46 28q-8 2-10 10q10 0 10-10z"/>'],
+};
+
+// プリセット値は "preset:<id>"
+function iconSVG(id) {
+  const ic = ICONS[id];
+  return ic ? `<svg class="ico" viewBox="0 0 64 64" role="img" aria-label="${ic[0]}">${ic[1]}</svg>` : '';
+}
+
+const form = document.getElementById('form');
+const list = document.getElementById('posts');
+const errorEl = document.getElementById('error');
+const statusEl = document.getElementById('status');
+const countEl = document.getElementById('count');
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text; // textContent でXSSを防ぐ
+  return e;
+}
+
+function fmt(iso) {
+  const d = new Date(iso), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// アイコン値 -> 要素の見た目に反映（preset:<id> か JPEGのdata URL）
+function applyAvatar(node, value) {
+  node.className = 'avatar';
+  node.style.backgroundImage = '';
+  node.replaceChildren();
+  if (value && value.startsWith('preset:') && ICONS[value.slice(7)]) {
+    node.classList.add('preset');
+    node.innerHTML = iconSVG(value.slice(7)); // ICONSは固定文字列。ユーザー入力は含まれない
+  } else if (value && value.startsWith('data:image/jpeg;base64,')) {
+    node.style.backgroundImage = `url("${value}")`; // サーバー側でJPEGのみ許可
+  } else {
+    node.classList.add('none');
+  }
+}
+
+// ---------- 一覧表示（初回は順番に、以降は新着だけ演出） ----------
+const seen = new Set();
+let first = true, signature = '';
+
+function render(posts) {
+  const sig = posts.length + ':' + (posts[0]?.id ?? 0);
+  if (sig === signature) return;
+  signature = sig;
+
+  list.replaceChildren();
+  countEl.textContent = `TOTAL ${String(posts.length).padStart(3, '0')}`;
+  if (!posts.length) {
+    list.append(el('p', 'empty', '// 投稿はまだありません'));
+    return;
+  }
+  posts.forEach((p, i) => {
+    const card = el('article', 'post');
+    if (first) { card.classList.add('boot'); card.style.setProperty('--i', Math.min(i, 14)); }
+    else if (!seen.has(p.id)) card.classList.add('fresh');
+    seen.add(p.id);
+
+    const av = el('div');
+    applyAvatar(av, p.avatar);
+    const box = el('div', 'content');
+    card.append(av, box);
+    const meta = el('div', 'meta');
+    meta.append(el('span', 'no', 'No.' + String(p.id).padStart(4, '0')), el('span', 'name', p.name), el('span', null, fmt(p.createdAt)));
+    box.append(meta);
+    if (p.title) box.append(el('h3', null, p.title));
+    box.append(el('div', 'body', p.body));
+    list.append(card);
+  });
+  first = false;
+}
+
+async function load() {
+  try {
+    const res = await fetch('/api/posts');
+    render(await res.json());
+    statusEl.textContent = '● 接続中';
+    statusEl.className = '';
+  } catch {
+    statusEl.textContent = '▲ 接続エラー';
+    statusEl.className = 'err';
+  }
+}
+
+// ---------- 送信 ----------
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  errorEl.textContent = '';
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  prime();
+  try {
+    const res = await fetch('/api/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), avatar }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    gunshot();
+    muzzleFlash();
+    form.body.value = '';
+    form.title.value = '';
+    await load();
+  } catch (err) {
+    errorEl.textContent = '▲ ' + err.message;
+    form.classList.remove('deny'); void form.offsetWidth; form.classList.add('deny');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// 発砲演出: 画面フラッシュ + 揺れ
+function muzzleFlash() {
+  const f = document.getElementById('flash');
+  f.classList.remove('go'); document.body.classList.remove('shake');
+  void f.offsetWidth;
+  f.classList.add('go'); document.body.classList.add('shake');
+  setTimeout(() => document.body.classList.remove('shake'), 400);
+}
+
+// ---------- 顔アイコン（端末に保存され、次回以降も使われる） ----------
+const preview = document.getElementById('avatarPreview');
+const fileInput = document.getElementById('avatarFile');
+const clearBtn = document.getElementById('avatarClear');
+const picker = document.getElementById('iconPicker');
+let avatar = localStorage.getItem('avatar') || '';
+
+function showAvatar() {
+  applyAvatar(preview, avatar);
+  clearBtn.hidden = !avatar;
+  picker.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === avatar));
+}
+
+// 30種のプリセットを並べる
+for (const [id, [name]] of Object.entries(ICONS)) {
+  const b = el('button');
+  b.type = 'button'; b.className = 'pick'; b.dataset.id = 'preset:' + id; b.title = name;
+  b.innerHTML = iconSVG(id);
+  b.onclick = () => { avatar = 'preset:' + id; localStorage.setItem('avatar', avatar); showAvatar(); };
+  picker.append(b);
+}
+document.getElementById('presetToggle').onclick = () => { picker.hidden = !picker.hidden; };
+showAvatar();
+
+document.getElementById('avatarPick').onclick = () => fileInput.click();
+clearBtn.onclick = () => { avatar = ''; localStorage.removeItem('avatar'); showAvatar(); };
+
+fileInput.onchange = () => {
+  const f = fileInput.files[0];
+  fileInput.value = '';
+  if (!f) return;
+  const img = new Image();
+  const url = URL.createObjectURL(f);
+  img.onload = () => {
+    // 中央を正方形に切り出して 96x96 に縮小
+    const S = 96, c = document.createElement('canvas');
+    c.width = c.height = S;
+    const m = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+    avatar = c.toDataURL('image/jpeg', 0.8);
+    localStorage.setItem('avatar', avatar);
+    URL.revokeObjectURL(url);
+    showAvatar();
+  };
+  img.onerror = () => { errorEl.textContent = '▲ 画像を読み込めませんでした'; };
+  img.src = url;
+};
+
+// ---------- 銃声（Web Audioで合成。音声ファイル不要） ----------
+let actx;
+function prime() { // 送信ボタンの操作中に音声を有効化（ブラウザの自動再生制限対策）
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {}
+}
+function gunshot() {
+  try {
+    prime();
+    const t = actx.currentTime, out = actx.createGain();
+    out.gain.value = 0.8;
+    out.connect(actx.destination);
+
+    const noise = (dur, decay, type, freq, vol, start = 0) => {
+      const n = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (actx.sampleRate * decay));
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+      src.buffer = buf; f.type = type; f.frequency.value = freq; g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(out); src.start(t + start);
+    };
+    noise(0.08, 0.015, 'highpass', 1500, 1.0);          // 破裂音（クラック）
+    noise(0.25, 0.06, 'lowpass', 900, 0.9);             // 爆風
+    noise(1.0, 0.25, 'lowpass', 500, 0.35, 0.03);       // 反響（残響）
+
+    const o = actx.createOscillator(), g = actx.createGain();   // 低音のキック
+    o.frequency.setValueAtTime(170, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    g.gain.setValueAtTime(1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
+  } catch {}
+}
+
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

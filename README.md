@@ -24,7 +24,17 @@ python3 build-standalone.py            # dist/keijiban.html
 GitHub Pages 用の `docs/index.html` は `python3 build-standalone.py docs/index.html` で再生成できます。
 公開ページ: https://aki8a8a-ai.github.io/keijiban-site/
 
+## Supabase につなぐ（全員で投稿を共有）
+1. https://supabase.com で無料プロジェクトを作る
+2. SQL Editor に `supabase/schema.sql` を貼って Run（テーブルと権限を作成）。サンプル投稿が欲しければ `supabase/seed.sql` も Run
+3. Project Settings → API の **Project URL** と **anon public key** を `public/config.js` に書く
+4. `python3 build-standalone.py docs/index.html` で公開用を作り直して push（GitHub Pagesでも共有掲示板になる）
+
+anon key は公開前提のキーです。書き込み権限は RLS で「読む・追加する」だけに制限しています。**service_role キーは絶対にコミットしないでください。**
+
 ## 構成
 - `server.js` — API（`GET/POST /api/posts`）と静的配信
 - `public/` — 画面（`index.html`, `style.css`, `app.js`, `icons.js`）
+- `public/config.js`, `public/supabase.js` — Supabase 接続設定と通信の差し替え
+- `supabase/` — `schema.sql`, `seed.sql`
 - `build-standalone.py` — 単体HTML生成

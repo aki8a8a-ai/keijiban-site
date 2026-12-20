@@ -34,9 +34,9 @@ window.fetch = async (url, opt = {}) => {
 
 html = rd('public/index.html')
 html = html.replace('<link rel="stylesheet" href="style.css">', '<style>\n' + rd('public/style.css') + '</style>')
-html = html.replace('<script src="icons.js"></script>\n<script src="app.js"></script>',
-                    '<script>\n' + shim + rd('public/icons.js') + '\n' + rd('public/app.js') + '</script>')
-assert 'src="app.js"' not in html and 'href="style.css"' not in html
+html = html.replace('<script src="config.js"></script>\n<script src="supabase.js"></script>\n<script src="icons.js"></script>\n<script src="app.js"></script>',
+                    '<script>\n' + shim + rd('public/config.js') + '\n' + rd('public/supabase.js') + '\n' + rd('public/icons.js') + '\n' + rd('public/app.js') + '</script>')
+assert 'src="app.js"' not in html and 'src="supabase.js"' not in html and 'href="style.css"' not in html
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, 'w', encoding='utf-8').write(html)
 print('wrote', out)

@@ -1,5 +1,5 @@
 -- 掲示板のテーブルと権限。Supabase の SQL Editor に貼り付けて Run する。
-create table if not exists public.posts (
+create table if not exists public.keijiban_posts (
   id         bigint generated always as identity primary key,
   name       text not null default '名無しさん' check (char_length(name) between 1 and 30),
   title      text not null default '' check (char_length(title) <= 60),
@@ -12,10 +12,10 @@ create table if not exists public.posts (
 );
 
 -- 誰でも読める・書ける。更新と削除はできない（管理画面からのみ）。
-alter table public.posts enable row level security;
-drop policy if exists "posts_read"   on public.posts;
-drop policy if exists "posts_insert" on public.posts;
-create policy "posts_read"   on public.posts for select to anon, authenticated using (true);
-create policy "posts_insert" on public.posts for insert to anon, authenticated with check (true);
-grant select, insert on public.posts to anon, authenticated;
+alter table public.keijiban_posts enable row level security;
+drop policy if exists "keijiban_posts_read"   on public.keijiban_posts;
+drop policy if exists "keijiban_posts_insert" on public.keijiban_posts;
+create policy "keijiban_posts_read"   on public.keijiban_posts for select to anon, authenticated using (true);
+create policy "keijiban_posts_insert" on public.keijiban_posts for insert to anon, authenticated with check (true);
+grant select, insert on public.keijiban_posts to anon, authenticated;
 

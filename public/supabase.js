@@ -2,7 +2,7 @@
 (() => {
   const cfg = window.SUPABASE || {};
   if (!cfg.url || !cfg.anonKey) return;
-  const base = cfg.url.replace(/\/+$/, '') + '/rest/v1/posts';
+  const base = cfg.url.replace(/\/+$/, '') + '/rest/v1/keijiban_posts';
   const headers = { apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey, 'Content-Type': 'application/json' };
   const prev = window.fetch.bind(window);
   const reply = (code, obj) => new Response(JSON.stringify(obj), { status: code });

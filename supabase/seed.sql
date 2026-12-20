@@ -1,5 +1,5 @@
 -- サンプル投稿20件（任意）。テーブルが空のときだけ入れる。
-insert into public.posts (name, title, body, avatar, created_at)
+insert into public.keijiban_posts (name, title, body, avatar, created_at)
 select * from (values
   ('観測者', '動作テスト', '接続を確認しました。書き込みが表示されていれば正常です。', 'preset:visor', '2026-12-14T08:45:01.000Z'::timestamptz),
   ('名無しさん', 'はじめまして', '初投稿です。ルールを守って楽しく使いましょう。', '', '2026-12-14T15:03:01.000Z'::timestamptz),
@@ -23,4 +23,4 @@ select * from (values
   ('名無しさん', 'デザイン', '暗い配色なのに文字が読みやすくて助かります。', '', '2026-12-19T02:09:01.000Z'::timestamptz),
   ('観測者', '定期連絡', '本日も異常なし。ログは正常に更新されています。', 'preset:visor', '2026-12-19T08:27:01.000Z'::timestamptz)
 ) as v(name, title, body, avatar, created_at)
-where not exists (select 1 from public.posts);
+where not exists (select 1 from public.keijiban_posts);
